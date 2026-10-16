@@ -1,0 +1,11 @@
+[package]
+name = "epub-editor-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+book-domain = { workspace = true }
+zip = { workspace = true }
+quick-xml = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }

@@ -1,0 +1,11 @@
+[package]
+name = "reading-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+book-domain = { workspace = true }
+storage-sqlite = { workspace = true }
+storage-sources = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }

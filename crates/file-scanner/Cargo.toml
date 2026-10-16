@@ -1,0 +1,17 @@
+[package]
+name = "file-scanner"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+book-domain = { workspace = true }
+storage-sqlite = { workspace = true }
+storage-sources = { workspace = true }
+metadata-core = { workspace = true }
+walkdir = { workspace = true }
+sha2 = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }

@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/desktop/src-tauri",
+    "crates/book-domain",
+    "crates/library-core",
+    "crates/storage-sqlite",
+    "crates/storage-sources",
+    "crates/file-scanner",
+    "crates/metadata-core",
+    "crates/search-core",
+    "crates/reading-core",
+    "crates/conversion-core",
+    "crates/opds-core",
+    "crates/download-manager",
+    "crates/epub-editor-core",
+    "crates/backup-core",
+]
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+uuid = { version = "1.10", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+tokio = { version = "1.40", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-none", "sqlite", "macros", "chrono", "uuid", "migrate"] }
+async-trait = "0.1"
+sha2 = "0.10"
+walkdir = "2.5"
+quick-xml = { version = "0.37", features = ["serialize"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+futures = "0.3"
+tempfile = "3.13"
+
+# Internal crates
+book-domain = { path = "crates/book-domain" }
+storage-sqlite = { path = "crates/storage-sqlite" }
+storage-sources = { path = "crates/storage-sources" }
+file-scanner = { path = "crates/file-scanner" }
+metadata-core = { path = "crates/metadata-core" }
+reading-core = { path = "crates/reading-core" }
+library-core = { path = "crates/library-core" }
+search-core = { path = "crates/search-core" }
+conversion-core = { path = "crates/conversion-core" }
+opds-core = { path = "crates/opds-core" }
+download-manager = { path = "crates/download-manager" }
+epub-editor-core = { path = "crates/epub-editor-core" }
+backup-core = { path = "crates/backup-core" }

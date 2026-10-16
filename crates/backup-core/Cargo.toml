@@ -1,0 +1,8 @@
+[package]
+name = "backup-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+book-domain = { workspace = true }
+thiserror = { workspace = true }

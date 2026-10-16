@@ -1,0 +1,11 @@
+[package]
+name = "opds-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+book-domain = { workspace = true }
+reqwest = { workspace = true }
+quick-xml = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
