@@ -2,7 +2,6 @@ use book_domain::errors::AppError;
 use book_domain::models::BookWithDetails;
 use storage_sqlite::repositories::{BookRepository, SearchRepository};
 use storage_sqlite::DbPool;
-use uuid::Uuid;
 
 pub struct SearchService {
     pool: DbPool,

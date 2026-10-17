@@ -2,10 +2,16 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   Annotation,
   BookWithDetails,
+  CalibreInfo,
+  EpubEditSession,
+  EpubResource,
+  EpubValidationIssue,
   ImportJob,
   LibrarySource,
+  OpdsFeed,
   ReadingProgress,
   ReaderLocation,
+  RemoteCatalog,
   UUID,
 } from '../types';
 
@@ -110,6 +116,74 @@ export const tauriClient = {
       color?: string;
     }): Promise<Annotation> => {
       return invoke('reader_upsert_annotation', { input });
+    },
+  },
+
+  opds: {
+    listCatalogs: async (): Promise<RemoteCatalog[]> => {
+      return invoke('catalog_list');
+    },
+    addCatalog: async (input: { title: string; base_url: string }): Promise<RemoteCatalog> => {
+      return invoke('catalog_add', { input });
+    },
+    fetchFeed: async (url: string): Promise<OpdsFeed> => {
+      return invoke('catalog_fetch', { url });
+    },
+    removeCatalog: async (catalogId: UUID): Promise<void> => {
+      return invoke('catalog_remove', { catalogId });
+    },
+    startDownload: async (input: {
+      url: string;
+      filename: string;
+      destination_source_id: UUID;
+    }): Promise<string> => {
+      return invoke('download_start', {
+        url: input.url,
+        filename: input.filename,
+        destinationSourceId: input.destination_source_id,
+      });
+    },
+  },
+
+  conversion: {
+    detect: async (): Promise<CalibreInfo> => {
+      return invoke('conversion_detect');
+    },
+    startConversion: async (sourceFileId: UUID, targetFormat: string): Promise<string> => {
+      return invoke('conversion_start', { sourceFileId, targetFormat });
+    },
+  },
+
+  editor: {
+    openSession: async (bookFileId: UUID): Promise<EpubEditSession> => {
+      return invoke('epub_editor_open', { bookFileId });
+    },
+    listResources: async (workingDir: string): Promise<EpubResource[]> => {
+      return invoke('epub_editor_list_resources', { workingDir });
+    },
+    readResource: async (workingDir: string, relativePath: string): Promise<string> => {
+      return invoke('epub_editor_read_resource', { workingDir, relativePath });
+    },
+    saveResource: async (
+      workingDir: string,
+      relativePath: string,
+      content: string
+    ): Promise<void> => {
+      return invoke('epub_editor_save_resource', { workingDir, relativePath, content });
+    },
+    validate: async (workingDir: string): Promise<EpubValidationIssue[]> => {
+      return invoke('epub_editor_validate', { workingDir });
+    },
+    exportEpub: async (
+      sessionId: UUID,
+      workingDir: string,
+      targetPath: string,
+      overwrite: boolean
+    ): Promise<string> => {
+      return invoke('epub_editor_export', { sessionId, workingDir, targetPath, overwrite });
+    },
+    closeSession: async (sessionId: UUID): Promise<void> => {
+      return invoke('epub_editor_close', { sessionId });
     },
   },
 };

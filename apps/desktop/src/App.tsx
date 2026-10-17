@@ -4,13 +4,16 @@ import { BookGrid } from './features/library/BookGrid';
 import { BookDetailModal } from './features/library/BookDetailModal';
 import { SourcesModal } from './features/sources/SourcesModal';
 import { EpubReader } from './features/reader/EpubReader';
+import { OpdsCatalogModal } from './features/opds/OpdsCatalogModal';
+import { ConversionModal } from './features/conversion/ConversionModal';
+import { EpubStudioModal } from './features/epub-studio/EpubStudioModal';
 import {
   BookOpen,
   HardDrive,
   Search,
   RefreshCw,
   Library,
-  SlidersHorizontal,
+  Globe,
 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -24,6 +27,12 @@ export const App: React.FC = () => {
     sources,
     pollScanJob,
     activeScanJob,
+    isOpdsOpen,
+    setIsOpdsOpen,
+    conversionTarget,
+    closeConversion,
+    studioTarget,
+    closeStudio,
   } = useLibraryStore();
 
   useEffect(() => {
@@ -79,6 +88,15 @@ export const App: React.FC = () => {
         {/* Right Actions */}
         <div className="flex items-center gap-3">
           <button
+            onClick={() => setIsOpdsOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition-colors cursor-pointer"
+            title="Browse Remote OPDS Catalogs"
+          >
+            <Globe className="h-3.5 w-3.5 text-emerald-400" />
+            <span>OPDS Catalogs</span>
+          </button>
+
+          <button
             onClick={() => loadBooks()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition-colors cursor-pointer"
             title="Refresh Catalog"
@@ -132,6 +150,21 @@ export const App: React.FC = () => {
       <BookDetailModal />
       {activeTab === 'sources' && <SourcesModal />}
       {activeTab === 'reader' && <EpubReader />}
+      {isOpdsOpen && <OpdsCatalogModal onClose={() => setIsOpdsOpen(false)} />}
+      {conversionTarget && (
+        <ConversionModal
+          book={conversionTarget.book}
+          file={conversionTarget.file}
+          onClose={closeConversion}
+        />
+      )}
+      {studioTarget && (
+        <EpubStudioModal
+          book={studioTarget.book}
+          file={studioTarget.file}
+          onClose={closeStudio}
+        />
+      )}
     </div>
   );
 };

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useLibraryStore } from '../../stores/useLibraryStore';
-import { X, Play, Save, CheckCircle, FileText } from 'lucide-react';
+import { X, Play, Save, CheckCircle, FileText, RefreshCw } from 'lucide-react';
 import { tauriClient } from '../../services/tauri-client';
 
 export const BookDetailModal: React.FC = () => {
-  const { selectedBook, setSelectedBook, openReader, loadBooks } = useLibraryStore();
+  const { selectedBook, setSelectedBook, openReader, loadBooks, openConversion, openStudio } =
+    useLibraryStore();
 
   const [title, setTitle] = useState(selectedBook?.book.title || '');
   const [authorStr, setAuthorStr] = useState(
@@ -147,16 +148,44 @@ export const BookDetailModal: React.FC = () => {
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => {
-                      setSelectedBook(null);
-                      openReader(selectedBook, file);
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-medium border border-slate-600 hover:border-emerald-500 transition-colors cursor-pointer shrink-0 ml-3"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Read</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0 ml-3">
+                    {file.format.toLowerCase() === 'epub' && (
+                      <button
+                        onClick={() => {
+                          setSelectedBook(null);
+                          openStudio(selectedBook, file);
+                        }}
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium border border-slate-700 transition-colors cursor-pointer"
+                        title="Edit EPUB Package in Studio"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Studio</span>
+                      </button>
+                    )}
+
+                    <button
+                      onClick={() => {
+                        setSelectedBook(null);
+                        openConversion(selectedBook, file);
+                      }}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium border border-slate-700 transition-colors cursor-pointer"
+                      title="Convert Format"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 text-teal-400" />
+                      <span>Convert</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setSelectedBook(null);
+                        openReader(selectedBook, file);
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-medium border border-slate-600 hover:border-emerald-500 transition-colors cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Read</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

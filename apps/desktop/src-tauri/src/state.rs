@@ -1,6 +1,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
+use conversion_core::ConversionService;
+use download_manager::DownloadManager;
+use epub_editor_core::EpubEditorService;
 use library_core::LibraryService;
+use opds_core::OpdsService;
 use reading_core::ReadingService;
 use search_core::SearchService;
 use storage_sqlite::DbPool;
@@ -12,14 +16,25 @@ pub struct AppState {
     pub library: Arc<LibraryService>,
     pub reading: Arc<ReadingService>,
     pub search: Arc<SearchService>,
+    pub opds: Arc<OpdsService>,
+    pub conversion: Arc<ConversionService>,
+    pub editor: Arc<EpubEditorService>,
+    pub download: Arc<DownloadManager>,
 }
 
 impl AppState {
     pub fn new(db: DbPool, data_dir: PathBuf) -> Self {
         let covers_dir = data_dir.join("covers");
+        let temp_dir = data_dir.join("temp");
+        std::fs::create_dir_all(&temp_dir).ok();
+
         let library = Arc::new(LibraryService::new(db.clone(), covers_dir.clone()));
         let reading = Arc::new(ReadingService::new(db.clone()));
         let search = Arc::new(SearchService::new(db.clone()));
+        let opds = Arc::new(OpdsService::new());
+        let conversion = Arc::new(ConversionService::new(db.clone()));
+        let editor = Arc::new(EpubEditorService::new(db.clone(), temp_dir));
+        let download = Arc::new(DownloadManager::new(db.clone()));
 
         Self {
             db,
@@ -28,6 +43,10 @@ impl AppState {
             library,
             reading,
             search,
+            opds,
+            conversion,
+            editor,
+            download,
         }
     }
 }

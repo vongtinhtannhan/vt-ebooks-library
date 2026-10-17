@@ -33,6 +33,16 @@ interface LibraryState {
   activeReadingBook: BookWithDetails | null;
   openReader: (book: BookWithDetails, file: BookFile) => void;
   closeReader: () => void;
+
+  // Modals
+  isOpdsOpen: boolean;
+  setIsOpdsOpen: (open: boolean) => void;
+  conversionTarget: { book: BookWithDetails; file: BookFile } | null;
+  openConversion: (book: BookWithDetails, file: BookFile) => void;
+  closeConversion: () => void;
+  studioTarget: { book: BookWithDetails; file: BookFile } | null;
+  openStudio: (book: BookWithDetails, file: BookFile) => void;
+  closeStudio: () => void;
 }
 
 export const useLibraryStore = create<LibraryState>((set, get) => ({
@@ -119,4 +129,15 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       activeTab: 'library',
     });
   },
+
+  isOpdsOpen: false,
+  setIsOpdsOpen: (open) => set({ isOpdsOpen: open }),
+
+  conversionTarget: null,
+  openConversion: (book, file) => set({ conversionTarget: { book, file } }),
+  closeConversion: () => set({ conversionTarget: null }),
+
+  studioTarget: null,
+  openStudio: (book, file) => set({ studioTarget: { book, file } }),
+  closeStudio: () => set({ studioTarget: null }),
 }));

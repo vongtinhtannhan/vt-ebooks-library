@@ -52,6 +52,20 @@ pub fn run() {
             commands::reader_save_progress,
             commands::reader_list_annotations,
             commands::reader_upsert_annotation,
+            commands::catalog_list,
+            commands::catalog_add,
+            commands::catalog_fetch,
+            commands::catalog_remove,
+            commands::download_start,
+            commands::conversion_detect,
+            commands::conversion_start,
+            commands::epub_editor_open,
+            commands::epub_editor_list_resources,
+            commands::epub_editor_read_resource,
+            commands::epub_editor_save_resource,
+            commands::epub_editor_validate,
+            commands::epub_editor_export,
+            commands::epub_editor_close,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -66,5 +66,29 @@ pub async fn run_migrations(pool: &DbPool) -> Result<(), AppError> {
         .await
         .map_err(|e| AppError::Storage(format!("Failed to run 002_search.sql migration: {}", e)))?;
 
+    let conv_sql = include_str!("../../../migrations/003_conversion.sql");
+    sqlx::raw_sql(conv_sql)
+        .execute(pool)
+        .await
+        .map_err(|e| AppError::Storage(format!("Failed to run 003_conversion.sql migration: {}", e)))?;
+
+    let opds_sql = include_str!("../../../migrations/004_remote_catalogs.sql");
+    sqlx::raw_sql(opds_sql)
+        .execute(pool)
+        .await
+        .map_err(|e| AppError::Storage(format!("Failed to run 004_remote_catalogs.sql migration: {}", e)))?;
+
+    let studio_sql = include_str!("../../../migrations/005_epub_studio.sql");
+    sqlx::raw_sql(studio_sql)
+        .execute(pool)
+        .await
+        .map_err(|e| AppError::Storage(format!("Failed to run 005_epub_studio.sql migration: {}", e)))?;
+
+    let backup_sql = include_str!("../../../migrations/006_backup.sql");
+    sqlx::raw_sql(backup_sql)
+        .execute(pool)
+        .await
+        .map_err(|e| AppError::Storage(format!("Failed to run 006_backup.sql migration: {}", e)))?;
+
     Ok(())
 }

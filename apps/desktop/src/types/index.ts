@@ -132,3 +132,71 @@ export interface AppErrorDto {
   details?: string;
   retryable?: boolean;
 }
+
+export interface RemoteCatalog {
+  id: UUID;
+  title: string;
+  base_url: string;
+  opds_version: string;
+  auth_ref: string | null;
+  etag: string | null;
+  last_checked_at: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface OpdsLink {
+  href: string;
+  rel: string | null;
+  mime_type: string | null;
+  title: string | null;
+}
+
+export interface OpdsEntry {
+  id: string;
+  title: string;
+  authors: string[];
+  summary: string | null;
+  updated: string | null;
+  links: OpdsLink[];
+  acquisition_links: OpdsLink[];
+  image_url: string | null;
+}
+
+export interface OpdsFeed {
+  id: string;
+  title: string;
+  opds_version: string;
+  entries: OpdsEntry[];
+  navigation_links: OpdsLink[];
+  next_page_url: string | null;
+}
+
+export interface CalibreInfo {
+  is_installed: boolean;
+  executable_path: string | null;
+  version: string | null;
+}
+
+export interface EpubResource {
+  relative_path: string;
+  size: number;
+  is_text: boolean;
+  mime_type: string;
+}
+
+export interface EpubValidationIssue {
+  severity: 'error' | 'warning';
+  file: string;
+  message: string;
+}
+
+export interface EpubEditSession {
+  id: UUID;
+  book_file_id: UUID;
+  working_dir: string;
+  base_sha256: string | null;
+  state: string;
+  updated_at: string;
+}
+
