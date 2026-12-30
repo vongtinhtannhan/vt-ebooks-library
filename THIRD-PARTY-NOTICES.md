@@ -15,10 +15,10 @@ The main JavaScript libraries are React (MIT), PDF.js (Apache-2.0), EPUB.js (BSD
 Lucide (ISC), Zustand (MIT), @lingo-reader/mobi-parser (MIT) and the Tauri API (MIT or Apache-2.0).
 Rust crates are listed in `Cargo.lock`; each carries its own licence.
 
-## Before distributing a built application
+## Built applications
 
-A build combines DjVu.js (GPL v2) with Apache-2.0 components such as PDF.js. The Free Software
-Foundation considers Apache-2.0 compatible with GPL version 3 but not with version 2, and the
-DjVu.js notice names version 2 without saying "or later". Before you publish installers, either
-get that permission from the DjVu.js author or remove DjVu support from the build. This repository
-publishes source code only.
+Installers are published on the repository's Releases page; the matching source is the tag of
+the same version. A build combines DjVu.js (GPL v2) with Apache-2.0 components such as PDF.js.
+The Free Software Foundation considers Apache-2.0 compatible with GPL version 3 but not with
+version 2, and the DjVu.js notice names version 2 without saying "or later". This question is
+open; anyone redistributing a build should take it into account.
