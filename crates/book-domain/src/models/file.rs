@@ -12,6 +12,12 @@ pub enum BookFormat {
     Fb2,
     Cbz,
     Cbr,
+    Cb7,
+    Cbt,
+    Djvu,
+    Md,
+    Rtf,
+    Odt,
     Mobi,
     Azw3,
     Docx,
@@ -29,6 +35,12 @@ impl BookFormat {
             BookFormat::Fb2 => "fb2",
             BookFormat::Cbz => "cbz",
             BookFormat::Cbr => "cbr",
+            BookFormat::Cb7 => "cb7",
+            BookFormat::Cbt => "cbt",
+            BookFormat::Djvu => "djvu",
+            BookFormat::Md => "md",
+            BookFormat::Rtf => "rtf",
+            BookFormat::Odt => "odt",
             BookFormat::Mobi => "mobi",
             BookFormat::Azw3 => "azw3",
             BookFormat::Docx => "docx",
@@ -37,16 +49,32 @@ impl BookFormat {
         }
     }
 
+    /// The format of a file, including the two-part name of zipped FB2.
+    pub fn from_path(path: &std::path::Path) -> Self {
+        let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_lowercase();
+        if name.ends_with(".fb2.zip") {
+            return BookFormat::Fb2;
+        }
+        path.extension().and_then(|ext| ext.to_str()).map_or(BookFormat::Other, Self::from_extension)
+    }
+
     pub fn from_extension(ext: &str) -> Self {
         match ext.to_lowercase().as_str() {
             "epub" => BookFormat::Epub,
             "pdf" => BookFormat::Pdf,
             "txt" => BookFormat::Txt,
             "html" | "htm" | "xhtml" => BookFormat::Html,
-            "fb2" => BookFormat::Fb2,
+            "fb2" | "fbz" => BookFormat::Fb2,
+            "cb7" => BookFormat::Cb7,
+            "cbt" => BookFormat::Cbt,
+            "djvu" | "djv" => BookFormat::Djvu,
+            "md" | "markdown" => BookFormat::Md,
+            "rtf" => BookFormat::Rtf,
+            "odt" => BookFormat::Odt,
             "cbz" => BookFormat::Cbz,
             "cbr" => BookFormat::Cbr,
             "mobi" => BookFormat::Mobi,
+            "prc" => BookFormat::Mobi,
             "azw" | "azw3" => BookFormat::Azw3,
             "docx" => BookFormat::Docx,
             "chm" => BookFormat::Chm,
@@ -109,4 +137,20 @@ pub struct BookFile {
     pub metadata_source: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+}
+
+#[cfg(test)]
+mod format_tests {
+    use super::BookFormat;
+    use std::path::Path;
+
+    #[test]
+    fn common_ebook_names_are_recognised() {
+        for (name, format) in [
+            ("a.cb7", "cb7"), ("a.CBT", "cbt"), ("a.cbr", "cbr"), ("a.azw", "azw3"), ("a.md", "md"),
+            ("a.rtf", "rtf"), ("a.odt", "odt"), ("a.djvu", "djvu"), ("a.DJV", "djvu"), ("a.fbz", "fb2"), ("a.FB2.zip", "fb2"), ("a.zip", "other"),
+        ] {
+            assert_eq!(BookFormat::from_path(Path::new(name)).as_str(), format, "{name}");
+        }
+    }
 }

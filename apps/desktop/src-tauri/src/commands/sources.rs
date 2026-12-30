@@ -20,41 +20,93 @@ pub async fn source_add(
 #[tauri::command]
 pub async fn source_check(
     state: State<'_, AppState>,
-    source_id: Uuid,
+    source_id: Option<Uuid>,
+    sourceId: Option<Uuid>,
 ) -> Result<LibrarySource, AppErrorDto> {
-    state.library.check_source(source_id).await.map_err(|e| e.to_dto())
+    let id = source_id.or(sourceId).ok_or_else(|| {
+        AppErrorDto {
+            code: "VALIDATION".into(),
+            message: "Missing source_id".into(),
+            details: None,
+            retryable: Some(false),
+        }
+    })?;
+    state.library.check_source(id).await.map_err(|e| e.to_dto())
 }
 
 #[tauri::command]
 pub async fn source_update(
     state: State<'_, AppState>,
-    source_id: Uuid,
+    source_id: Option<Uuid>,
+    sourceId: Option<Uuid>,
     patch: UpdateSourceInput,
 ) -> Result<LibrarySource, AppErrorDto> {
-    state.library.update_source(source_id, patch).await.map_err(|e| e.to_dto())
+    let id = source_id.or(sourceId).ok_or_else(|| {
+        AppErrorDto {
+            code: "VALIDATION".into(),
+            message: "Missing source_id".into(),
+            details: None,
+            retryable: Some(false),
+        }
+    })?;
+    state.library.update_source(id, patch).await.map_err(|e| e.to_dto())
 }
 
 #[tauri::command]
 pub async fn source_remove(
     state: State<'_, AppState>,
-    source_id: Uuid,
-    keep_catalog: bool,
+    source_id: Option<Uuid>,
+    sourceId: Option<Uuid>,
+    keep_catalog: Option<bool>,
+    keepCatalog: Option<bool>,
 ) -> Result<(), AppErrorDto> {
-    state.library.remove_source(source_id, keep_catalog).await.map_err(|e| e.to_dto())
+    let id = source_id.or(sourceId).ok_or_else(|| {
+        AppErrorDto {
+            code: "VALIDATION".into(),
+            message: "Missing source_id".into(),
+            details: None,
+            retryable: Some(false),
+        }
+    })?;
+    let keep = keep_catalog.or(keepCatalog).unwrap_or(false);
+    state.library.remove_source(id, keep).await.map_err(|e| e.to_dto())
 }
 
 #[tauri::command]
 pub async fn scan_start(
     state: State<'_, AppState>,
-    source_id: Uuid,
+    source_id: Option<Uuid>,
+    sourceId: Option<Uuid>,
 ) -> Result<ImportJob, AppErrorDto> {
-    state.library.start_scan(source_id).await.map_err(|e| e.to_dto())
+    let id = source_id.or(sourceId).ok_or_else(|| {
+        AppErrorDto {
+            code: "VALIDATION".into(),
+            message: "Missing source_id".into(),
+            details: None,
+            retryable: Some(false),
+        }
+    })?;
+    state.library.start_scan(id).await.map_err(|e| e.to_dto())
 }
 
 #[tauri::command]
 pub async fn job_get(
     state: State<'_, AppState>,
-    job_id: Uuid,
+    job_id: Option<Uuid>,
+    jobId: Option<Uuid>,
 ) -> Result<Option<ImportJob>, AppErrorDto> {
-    state.library.get_job(job_id).await.map_err(|e| e.to_dto())
+    let id = job_id.or(jobId).ok_or_else(|| {
+        AppErrorDto {
+            code: "VALIDATION".into(),
+            message: "Missing job_id".into(),
+            details: None,
+            retryable: Some(false),
+        }
+    })?;
+    state.library.get_job(id).await.map_err(|e| e.to_dto())
+}
+
+#[tauri::command]
+pub async fn scan_cancel(state: State<'_, AppState>, job_id: Uuid) -> Result<bool, AppErrorDto> {
+    state.library.cancel_scan(job_id).map_err(|e| e.to_dto())
 }

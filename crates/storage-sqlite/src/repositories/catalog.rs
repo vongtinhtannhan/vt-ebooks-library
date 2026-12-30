@@ -59,6 +59,7 @@ impl CatalogRepository {
         title: &str,
         base_url: &str,
         opds_version: &str,
+        auth_ref: Option<&str>,
     ) -> Result<RemoteCatalog, AppError> {
         let id = Uuid::new_v4();
         let now = Utc::now();
@@ -66,14 +67,15 @@ impl CatalogRepository {
 
         sqlx::query(
             r#"
-            INSERT INTO remote_catalogs (id, title, base_url, opds_version, status, created_at)
-            VALUES (?, ?, ?, ?, 'active', ?)
+            INSERT INTO remote_catalogs (id, title, base_url, opds_version, auth_ref, status, created_at)
+            VALUES (?, ?, ?, ?, ?, 'active', ?)
             "#,
         )
         .bind(id.to_string())
         .bind(title)
         .bind(base_url)
         .bind(opds_version)
+        .bind(auth_ref)
         .bind(&now_str)
         .execute(pool)
         .await
@@ -84,7 +86,7 @@ impl CatalogRepository {
             title: title.to_string(),
             base_url: base_url.to_string(),
             opds_version: opds_version.to_string(),
-            auth_ref: None,
+            auth_ref: auth_ref.map(|s| s.to_string()),
             etag: None,
             last_checked_at: Some(now),
             status: "active".into(),

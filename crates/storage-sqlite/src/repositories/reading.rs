@@ -92,7 +92,7 @@ impl ReadingRepository {
         book_file_id: Uuid,
     ) -> Result<Vec<Annotation>, AppError> {
         let rows = sqlx::query(
-            "SELECT id, book_file_id, locator_json, quote, note, color, created_at, updated_at FROM annotations WHERE book_file_id = ? ORDER BY created_at ASC"
+            "SELECT id, book_file_id, locator_json, annotation_kind, quote, note, color, created_at, updated_at FROM annotations WHERE book_file_id = ? ORDER BY created_at, id"
         )
         .bind(book_file_id.to_string())
         .fetch_all(pool)
@@ -121,6 +121,7 @@ impl ReadingRepository {
                 id,
                 book_file_id,
                 locator_json,
+                annotation_kind: row.get("annotation_kind"),
                 quote,
                 note,
                 color,
@@ -142,39 +143,62 @@ impl ReadingRepository {
         let locator_json = serde_json::to_string(&input.location)
             .map_err(|e| AppError::Validation(format!("Invalid location: {}", e)))?;
 
-        sqlx::query(
+        let saved: Option<(String, Option<String>)> = sqlx::query_as(
             r#"
-            INSERT INTO annotations (id, book_file_id, locator_json, quote, note, color, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO annotations (id, book_file_id, locator_json, annotation_kind, quote, note, color, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 locator_json = excluded.locator_json,
+                annotation_kind = COALESCE(excluded.annotation_kind, annotations.annotation_kind),
                 quote = excluded.quote,
                 note = excluded.note,
                 color = excluded.color,
                 updated_at = excluded.updated_at
+            WHERE annotations.book_file_id = excluded.book_file_id
+            RETURNING created_at, annotation_kind
             "#,
         )
         .bind(id.to_string())
         .bind(input.book_file_id.to_string())
         .bind(&locator_json)
+        .bind(&input.annotation_kind)
         .bind(&input.quote)
         .bind(&input.note)
         .bind(&input.color)
         .bind(&now_str)
         .bind(&now_str)
-        .execute(pool)
+        .fetch_optional(pool)
         .await
         .map_err(|e| AppError::Storage(format!("Upsert annotation failed: {}", e)))?;
+        let (created_at, annotation_kind) = saved
+            .ok_or_else(|| AppError::Validation("Annotation does not belong to this file".into()))?;
 
         Ok(Annotation {
             id,
             book_file_id: input.book_file_id,
             locator_json,
+            annotation_kind,
             quote: input.quote,
             note: input.note,
             color: input.color,
-            created_at: now,
+            created_at: DateTime::parse_from_rfc3339(&created_at)
+                .map(|date| date.with_timezone(&Utc))
+                .unwrap_or(now),
             updated_at: now,
         })
+    }
+
+    pub async fn delete_annotation(
+        pool: &SqlitePool,
+        book_file_id: Uuid,
+        id: Uuid,
+    ) -> Result<(), AppError> {
+        sqlx::query("DELETE FROM annotations WHERE book_file_id = ? AND id = ?")
+            .bind(book_file_id.to_string())
+            .bind(id.to_string())
+            .execute(pool)
+            .await
+            .map_err(|error| AppError::Storage(format!("Delete annotation failed: {error}")))?;
+        Ok(())
     }
 }

@@ -3,7 +3,7 @@ use std::io::Write;
 use std::path::Path;
 use book_domain::models::{
     CreateSourceInput, ReaderLocation, SaveProgressInput, SourceAvailability, SourceKind,
-    SourceMode,
+    SourceMode, UpsertAnnotationInput,
 };
 use file_scanner::{FileScanner, ScanOptions};
 use library_core::LibraryService;
@@ -11,6 +11,7 @@ use reading_core::ReadingService;
 use sha2::{Digest, Sha256};
 use storage_sqlite::connection::init_in_memory_db;
 use storage_sqlite::repositories::JobRepository;
+use storage_sqlite::SearchRepository;
 use tempfile::tempdir;
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
@@ -146,7 +147,7 @@ async fn test_m0_vertical_slice_end_to_end() {
     assert_eq!(finished_job.error_count, 0);
 
     // 5. Query Books Catalog
-    let books = library.list_books(10, 0, None).await.unwrap();
+    let books = library.list_books(10, 0, None, None, None, None).await.unwrap();
     assert_eq!(books.len(), 1);
 
     let book_item = &books[0];
@@ -167,6 +168,7 @@ async fn test_m0_vertical_slice_end_to_end() {
         .save_progress(SaveProgressInput {
             book_file_id,
             location: ReaderLocation::EpubCfi {
+                chapter: None,
                 cfi: "epubcfi(/6/2[chapter1]!/4/2/10)".to_string(),
             },
             percent: 45.0,
@@ -180,6 +182,43 @@ async fn test_m0_vertical_slice_end_to_end() {
     assert_eq!(resumed.percent, 45.0);
     assert!(resumed.locator_json.contains("epubcfi(/6/2[chapter1]!/4/2/10)"));
 
+    let annotation = reading
+        .upsert_annotation(UpsertAnnotationInput {
+            id: None,
+            book_file_id,
+            location: ReaderLocation::EpubCfi {
+                cfi: "epubcfi(/6/2[chapter1]!/4/2,/1:0,/1:10)".into(),
+                chapter: Some("chapter1.xhtml".into()),
+            },
+            annotation_kind: Some("note".into()),
+            quote: Some("Truyện Kiều".into()),
+            note: Some("Ghi chú tiếng Việt".into()),
+            color: Some("#facc15".into()),
+        })
+        .await
+        .unwrap();
+    let restored = reading.list_annotations(book_file_id).await.unwrap();
+    assert_eq!(restored[0].annotation_kind.as_deref(), Some("note"));
+    assert_eq!(restored[0].quote.as_deref(), Some("Truyện Kiều"));
+    assert!(restored[0].locator_json.contains("chapter1.xhtml"));
+    reading.delete_annotation(uuid::Uuid::new_v4(), annotation.id).await.unwrap();
+    assert_eq!(reading.list_annotations(book_file_id).await.unwrap().len(), 1);
+    reading.delete_annotation(book_file_id, annotation.id).await.unwrap();
+    assert!(reading.list_annotations(book_file_id).await.unwrap().is_empty());
+
+    let pending = SearchRepository::pending_content(&pool, "").await.unwrap();
+    assert_eq!(pending.len(), 1);
+    let (id, _, version, _) = &pending[0];
+    let chunks = [(Some(0), 12, "Châu sa có trong nội dung EPUB.".to_owned())];
+    assert!(SearchRepository::replace_content(&pool, id, version, &chunks).await.unwrap());
+    let hits = SearchRepository::search_content(&pool, "chau sa").await.unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!((hits[0].4, hits[0].5), (Some(0), 12));
+    assert!(hits[0].6.contains("\u{1}Châu sa\u{2}"));
+    assert!(!SearchRepository::replace_content(&pool, id, "stale-version", &[]).await.unwrap());
+    assert!(SearchRepository::replace_content(&pool, id, version, &[(Some(0), 0, "Nội dung cập nhật.".into())]).await.unwrap());
+    assert!(SearchRepository::search_content(&pool, "chau sa").await.unwrap().is_empty());
+
     // 7. Verify Immutability of Original Book File
     let after_bytes = fs::read(&epub_path).unwrap();
     let mut after_hasher = Sha256::new();
@@ -192,10 +231,36 @@ async fn test_m0_vertical_slice_end_to_end() {
     );
 
     // 8. Test Search Query
-    let search_results = library.list_books(10, 0, Some("Nguyễn Du")).await.unwrap();
+    let search_results = library.list_books(10, 0, Some("Nguyễn Du"), None, None, None).await.unwrap();
     assert_eq!(search_results.len(), 1);
     assert_eq!(search_results[0].book.title, "Truyện Kiều");
 
-    let no_match = library.list_books(10, 0, Some("Shakespeare")).await.unwrap();
+    let no_match = library.list_books(10, 0, Some("Shakespeare"), None, None, None).await.unwrap();
     assert_eq!(no_match.len(), 0);
+
+    library.remove_source(local_source.id, true).await.unwrap();
+    assert!(SearchRepository::search_content(&pool, "Nội dung cập nhật").await.unwrap().is_empty());
+}
+
+#[test]
+fn cbz_reads_only_raster_entries_in_natural_order() {
+    let directory = tempdir().unwrap();
+    let path = directory.path().join("comic.cbz");
+    let mut zip = ZipWriter::new(File::create(&path).unwrap());
+    for (file, content) in [
+        ("chapter/10.png", b"ten".as_slice()),
+        ("chapter/2.JPG", b"two".as_slice()),
+        ("chapter/1.webp", b"one".as_slice()),
+        ("chapter/0.svg", b"ignored".as_slice()),
+        ("__MACOSX/0.jpg", b"ignored".as_slice()),
+    ] {
+        zip.start_file(file, SimpleFileOptions::default()).unwrap();
+        zip.write_all(content).unwrap();
+    }
+    zip.finish().unwrap();
+    assert_eq!(reading_core::comic::page_count(&path).unwrap(), 3);
+    assert_eq!(reading_core::comic::read_page(&path, 0).unwrap(), b"one");
+    assert_eq!(reading_core::comic::read_page(&path, 1).unwrap(), b"two");
+    assert_eq!(reading_core::comic::read_page(&path, 2).unwrap(), b"ten");
+    assert!(reading_core::comic::read_page(&path, 3).is_err());
 }

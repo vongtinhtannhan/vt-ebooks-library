@@ -17,8 +17,8 @@ impl SourceStorage {
     }
 
     /// Resolves a relative path within a source root, preventing path traversal attacks.
-    pub fn resolve_safe_path<P: AsRef<Path>>(
-        root_path: P,
+    pub fn resolve_safe_path<R: AsRef<Path>, P: AsRef<Path>>(
+        root_path: R,
         relative_path: P,
     ) -> Result<PathBuf, AppError> {
         let root = root_path.as_ref();
@@ -42,6 +42,14 @@ impl SourceStorage {
         }
 
         let combined = root.join(rel);
+        if root.exists() {
+            let canonical_root = root.canonicalize().map_err(|e| AppError::Storage(format!("Failed to resolve source root: {e}")))?;
+            let canonical_target = combined.canonicalize().map_err(|e| AppError::Storage(format!("Failed to resolve source file: {e}")))?;
+            if !canonical_target.starts_with(&canonical_root) {
+                return Err(AppError::Security("Resolved file escapes the selected source".into()));
+            }
+            return Ok(canonical_target);
+        }
         Ok(combined)
     }
 }

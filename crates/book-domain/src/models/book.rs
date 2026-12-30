@@ -66,6 +66,12 @@ pub struct BookWithDetails {
     pub files: Vec<BookFile>,
     pub tags: Vec<String>,
     pub cover: Option<BookCover>,
+    pub reading_status: String,
+    /// Furthest progress among the book's files, 0-100.
+    pub progress_percent: f64,
+    pub favorite: bool,
+    pub rating: u8,
+    pub series: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -78,4 +84,6 @@ pub struct UpdateBookInput {
     pub published_at: Option<String>,
     pub authors: Option<Vec<String>>,
     pub tags: Option<Vec<String>>,
+    pub series: Option<String>,
+    pub series_index: Option<f64>,
 }

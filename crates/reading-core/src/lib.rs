@@ -6,6 +6,9 @@ use storage_sqlite::repositories::{FileRepository, ReadingRepository, SourceRepo
 use storage_sqlite::DbPool;
 use uuid::Uuid;
 
+pub mod comic;
+pub mod documents;
+
 pub struct ReadingService {
     pool: DbPool,
 }
@@ -51,5 +54,9 @@ impl ReadingService {
 
     pub async fn upsert_annotation(&self, input: UpsertAnnotationInput) -> Result<Annotation, AppError> {
         ReadingRepository::upsert_annotation(&self.pool, input).await
+    }
+
+    pub async fn delete_annotation(&self, book_file_id: Uuid, id: Uuid) -> Result<(), AppError> {
+        ReadingRepository::delete_annotation(&self.pool, book_file_id, id).await
     }
 }

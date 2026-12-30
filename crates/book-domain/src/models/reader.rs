@@ -7,6 +7,8 @@ use uuid::Uuid;
 pub enum ReaderLocation {
     EpubCfi {
         cfi: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        chapter: Option<String>,
     },
     PdfPage {
         page: u32,
@@ -43,6 +45,7 @@ pub struct Annotation {
     pub id: Uuid,
     pub book_file_id: Uuid,
     pub locator_json: String,
+    pub annotation_kind: Option<String>,
     pub quote: Option<String>,
     pub note: Option<String>,
     pub color: Option<String>,
@@ -55,6 +58,7 @@ pub struct UpsertAnnotationInput {
     pub id: Option<Uuid>,
     pub book_file_id: Uuid,
     pub location: ReaderLocation,
+    pub annotation_kind: Option<String>,
     pub quote: Option<String>,
     pub note: Option<String>,
     pub color: Option<String>,

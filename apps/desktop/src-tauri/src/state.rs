@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
+use backup_core::BackupService;
 use conversion_core::ConversionService;
 use download_manager::DownloadManager;
 use epub_editor_core::EpubEditorService;
@@ -20,6 +21,9 @@ pub struct AppState {
     pub conversion: Arc<ConversionService>,
     pub editor: Arc<EpubEditorService>,
     pub download: Arc<DownloadManager>,
+    pub backup: Arc<BackupService>,
+    /// Present while automatic scanning is on.
+    pub watcher: std::sync::Mutex<Option<extras_core::watch::RecommendedWatcher>>,
 }
 
 impl AppState {
@@ -35,6 +39,7 @@ impl AppState {
         let conversion = Arc::new(ConversionService::new(db.clone()));
         let editor = Arc::new(EpubEditorService::new(db.clone(), temp_dir));
         let download = Arc::new(DownloadManager::new(db.clone()));
+        let backup = Arc::new(BackupService::new(data_dir.clone()));
 
         Self {
             db,
@@ -47,6 +52,8 @@ impl AppState {
             conversion,
             editor,
             download,
+            backup,
+            watcher: Default::default(),
         }
     }
 }

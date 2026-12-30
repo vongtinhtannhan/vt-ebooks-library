@@ -1,14 +1,22 @@
 pub mod app;
+pub mod cloud_sync;
+pub mod content_search;
 pub mod conversion;
+pub mod curation;
 pub mod editor;
+pub mod extras;
 pub mod library;
 pub mod opds;
 pub mod reader;
 pub mod sources;
 
 pub use app::*;
+pub use cloud_sync::*;
+pub use content_search::*;
 pub use conversion::*;
+pub use curation::*;
 pub use editor::*;
+pub use extras::*;
 pub use library::*;
 pub use opds::*;
 pub use reader::*;

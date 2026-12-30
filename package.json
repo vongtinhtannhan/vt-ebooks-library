@@ -1,6 +1,8 @@
 {
   "name": "vt-book-library-monorepo",
-  "version": "0.1.0",
+  "version": "0.3.1",
+  "license": "GPL-2.0-or-later",
+  "packageManager": "pnpm@12.14.0",
   "private": true,
   "scripts": {
     "dev": "pnpm --filter desktop tauri dev",

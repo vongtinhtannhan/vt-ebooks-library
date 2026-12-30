@@ -1,7 +1,6 @@
 # Rust
 target/
 **/*.rs.bk
-Cargo.lock
 
 # Node
 node_modules/
@@ -36,3 +35,13 @@ yarn-error.log*
 pnpm-debug.log*
 temp/
 tmp/
+
+# Installers
+release/
+
+# Internal review notes, kept on the author's machine
+audit-*/
+BAO-CAO-*.md
+PHAN-TICH-*.md
+XU-LY-*.md
+KE-HOACH-*.md

@@ -14,6 +14,28 @@ impl SourceRepository {
         pool: &SqlitePool,
         input: CreateSourceInput,
     ) -> Result<LibrarySource, AppError> {
+        if matches!(input.mode.as_ref(), Some(SourceMode::Managed)) {
+            return Err(AppError::Validation("Managed source mode is not supported yet; use reference mode".into()));
+        }
+        if let Some(row) = sqlx::query("SELECT id FROM library_sources WHERE root_path = ? AND detached = 1")
+            .bind(&input.root_path)
+            .fetch_optional(pool)
+            .await
+            .map_err(|e| AppError::Storage(format!("Failed to find detached source: {e}")))?
+        {
+            let existing_id: String = row.get("id");
+            let existing_id = Uuid::parse_str(&existing_id).map_err(|e| AppError::Storage(e.to_string()))?;
+            let now_str = Utc::now().to_rfc3339();
+            sqlx::query("UPDATE library_sources SET detached = 0, name = ?, updated_at = ? WHERE id = ?")
+                .bind(&input.name)
+                .bind(now_str)
+                .bind(existing_id.to_string())
+                .execute(pool)
+                .await
+                .map_err(|e| AppError::Storage(format!("Failed to reattach source: {e}")))?;
+            return Self::get_by_id(pool, existing_id).await?
+                .ok_or_else(|| AppError::Internal("Reattached source could not be loaded".into()));
+        }
         let id = Uuid::new_v4();
         let now = Utc::now();
         let now_str = now.to_rfc3339();
@@ -72,6 +94,7 @@ impl SourceRepository {
             r#"
             SELECT id, name, root_path, kind, mode, availability, last_scan_at, scan_policy, created_at, updated_at
             FROM library_sources
+            WHERE detached = 0
             ORDER BY name ASC
             "#,
         )
@@ -234,6 +257,9 @@ impl SourceRepository {
         id: Uuid,
         input: UpdateSourceInput,
     ) -> Result<LibrarySource, AppError> {
+        if matches!(input.mode.as_ref(), Some(SourceMode::Managed)) {
+            return Err(AppError::Validation("Managed source mode is not supported yet; use reference mode".into()));
+        }
         let current = Self::get_by_id(pool, id)
             .await?
             .ok_or_else(|| AppError::NotFound(format!("Source {} not found", id)))?;
@@ -279,21 +305,31 @@ impl SourceRepository {
         id: Uuid,
         keep_catalog: bool,
     ) -> Result<(), AppError> {
+        let id_str = id.to_string();
         if !keep_catalog {
             // Delete associated books and files if not keeping catalog
+            let mut tx = pool.begin().await.map_err(|e| AppError::Storage(format!("Begin source removal failed: {e}")))?;
             sqlx::query("DELETE FROM library_sources WHERE id = ?")
-                .bind(id.to_string())
-                .execute(pool)
+                .bind(&id_str)
+                .execute(&mut *tx)
                 .await
                 .map_err(|e| AppError::Storage(format!("Failed to remove source: {}", e)))?;
+            sqlx::query("DELETE FROM books WHERE NOT EXISTS (SELECT 1 FROM book_files WHERE book_files.book_id = books.id)")
+                .execute(&mut *tx).await
+                .map_err(|e| AppError::Storage(format!("Failed to remove empty book records: {e}")))?;
+            tx.commit().await.map_err(|e| AppError::Storage(format!("Commit source removal failed: {e}")))?;
         } else {
-            // Remove source but keep books (disassociate or mark as orphaned)
-            // Or just mark source as archived/offline
-            sqlx::query("UPDATE library_sources SET availability = 'offline' WHERE id = ?")
-                .bind(id.to_string())
-                .execute(pool)
+            let mut tx = pool.begin().await.map_err(|e| AppError::Storage(format!("Begin source detach failed: {e}")))?;
+            sqlx::query("UPDATE library_sources SET detached = 1, availability = 'offline', updated_at = ? WHERE id = ?")
+                .bind(Utc::now().to_rfc3339())
+                .bind(&id_str)
+                .execute(&mut *tx)
                 .await
-                .map_err(|e| AppError::Storage(format!("Failed to archive source: {}", e)))?;
+                .map_err(|e| AppError::Storage(format!("Failed to remove source: {}", e)))?;
+            sqlx::query("UPDATE book_files SET status = 'inaccessible', updated_at = ? WHERE source_id = ?")
+                .bind(Utc::now().to_rfc3339()).bind(&id_str).execute(&mut *tx).await
+                .map_err(|e| AppError::Storage(format!("Failed to detach source files: {e}")))?;
+            tx.commit().await.map_err(|e| AppError::Storage(format!("Commit source detach failed: {e}")))?;
         }
         Ok(())
     }

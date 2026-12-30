@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type-check frontend
+        run: pnpm --filter desktop lint
+      - name: Test frontend
+        run: pnpm --filter desktop test
+      - name: Build frontend
+        run: pnpm --filter desktop build:frontend
+      - name: Check Rust workspace
+        run: cargo check --workspace --locked
+      - name: Test Rust workspace
+        run: cargo test --workspace --locked

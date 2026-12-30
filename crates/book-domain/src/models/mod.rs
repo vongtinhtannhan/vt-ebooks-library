@@ -3,6 +3,7 @@ pub mod catalog;
 pub mod epub_studio;
 pub mod file;
 pub mod job;
+pub mod library_stats;
 pub mod reader;
 pub mod source;
 
@@ -11,5 +12,8 @@ pub use catalog::*;
 pub use epub_studio::*;
 pub use file::*;
 pub use job::*;
+pub use library_stats::*;
 pub use reader::*;
 pub use source::*;
+pub mod curation;
+pub use curation::*;

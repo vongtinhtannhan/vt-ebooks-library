@@ -24,8 +24,15 @@ export type BookFormat =
   | 'html'
   | 'fb2'
   | 'cbz'
+  | 'cb7'
+  | 'cbt'
+  | 'djvu'
+  | 'md'
+  | 'rtf'
+  | 'odt'
   | 'cbr'
   | 'mobi'
+  | 'prc'
   | 'azw3'
   | 'docx'
   | 'chm'
@@ -83,6 +90,28 @@ export interface BookWithDetails {
   files: BookFile[];
   tags: string[];
   cover: BookCover | null;
+  reading_status: 'unread' | 'reading' | 'completed';
+  progress_percent?: number;
+  favorite?: boolean;
+  rating?: number;
+  series?: string | null;
+}
+
+export interface LibraryStats {
+  total_books: number;
+  total_files: number;
+  available_files: number;
+  total_sources: number;
+  reading_status: {
+    unread: number;
+    reading: number;
+    completed: number;
+  };
+  formats: Array<{
+    format: string;
+    books: number;
+    files: number;
+  }>;
 }
 
 export type JobState = 'queued' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
@@ -102,7 +131,7 @@ export interface ImportJob {
 }
 
 export type ReaderLocation =
-  | { kind: 'epub_cfi'; cfi: string }
+  | { kind: 'epub_cfi'; cfi: string; chapter?: string }
   | { kind: 'pdf_page'; page: number; x?: number; y?: number; zoom?: number }
   | { kind: 'text_offset'; offset: number }
   | { kind: 'comic_page'; page: number };
@@ -115,10 +144,13 @@ export interface ReadingProgress {
   last_read_at: string;
 }
 
+export type AnnotationKind = 'bookmark' | 'highlight' | 'note';
+
 export interface Annotation {
   id: UUID;
   book_file_id: UUID;
   locator_json: string;
+  annotation_kind: AnnotationKind | null;
   quote: string | null;
   note: string | null;
   color: string | null;

@@ -27,8 +27,14 @@ impl OpdsService {
         }
     }
 
-    pub async fn fetch_feed(&self, url: &str) -> Result<OpdsFeed, AppError> {
-        self.client.fetch_feed(url).await
+    pub async fn fetch_feed(
+        &self,
+        url: &str,
+        username: Option<&str>,
+        password: Option<&str>,
+        auth_origin: Option<&str>,
+    ) -> Result<OpdsFeed, AppError> {
+        self.client.fetch_feed(url, username, password, auth_origin).await
     }
 }
 

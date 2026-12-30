@@ -11,6 +11,7 @@ members = [
     "crates/search-core",
     "crates/reading-core",
     "crates/conversion-core",
+    "crates/extras-core",
     "crates/opds-core",
     "crates/download-manager",
     "crates/epub-editor-core",
@@ -46,6 +47,7 @@ reading-core = { path = "crates/reading-core" }
 library-core = { path = "crates/library-core" }
 search-core = { path = "crates/search-core" }
 conversion-core = { path = "crates/conversion-core" }
+extras-core = { path = "crates/extras-core" }
 opds-core = { path = "crates/opds-core" }
 download-manager = { path = "crates/download-manager" }
 epub-editor-core = { path = "crates/epub-editor-core" }
